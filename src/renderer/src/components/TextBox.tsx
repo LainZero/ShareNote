@@ -1,0 +1,112 @@
+import { useEffect, useRef } from 'react';
+import { EditorContent, useEditor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import { TextStyle, Color, FontFamily, FontSize } from '@tiptap/extension-text-style';
+import { TaskItem, TaskList } from '@tiptap/extension-list';
+import type { TextObject } from '../../../shared/types';
+import { addObject, findPageLocation, openPage, patchObject } from '../actions';
+import { api, call } from '../api';
+import { clearActiveEditor, setActiveEditor } from '../editorRegistry';
+import { set, toast } from '../store';
+
+export const textExtensions = [
+  StarterKit.configure({
+    undoRedo: false, // undo/redo is handled per page (covers all object types)
+    link: { openOnClick: false, autolink: true, protocols: ['sharenote'], defaultProtocol: 'https' },
+    codeBlock: false,
+  }),
+  TextStyle,
+  Color,
+  FontFamily,
+  FontSize,
+  TaskList,
+  TaskItem.configure({ nested: true }),
+];
+
+/** Handle clicks on links: internal page links navigate, external links open via main (with confirmation). */
+export function handleLinkClick(ev: MouseEvent, editable: boolean): boolean {
+  const a = (ev.target as HTMLElement | null)?.closest('a');
+  if (!a) return false;
+  const href = a.getAttribute('href') ?? '';
+  const m = /^sharenote:\/\/page\/([0-9a-f-]{36})\/([0-9a-f-]{36})\/([0-9a-f-]{36})$/i.exec(href);
+  if (m) {
+    ev.preventDefault();
+    if (editable && !ev.ctrlKey && !ev.metaKey) {
+      toast('info', 'Ctrl キーを押しながらクリックするとリンク先のページへ移動します。', { ms: 2500 });
+      return true;
+    }
+    const [, nb, sid, pid] = m;
+    const loc = findPageLocation(nb, pid) ?? sid;
+    void openPage(nb, loc, pid).catch(() => toast('error', 'リンク先のページが見つかりません。'));
+    return true;
+  }
+  ev.preventDefault();
+  if (!editable || ev.ctrlKey || ev.metaKey) void call(api.shell.openExternal(href)).catch(() => undefined);
+  else toast('info', 'Ctrl キーを押しながらクリックするとリンクを開きます。', { ms: 2500 });
+  return true;
+}
+
+export function TextBox({ obj, editable, isDraft, autoFocus, onDraftDone }: { obj: TextObject; editable: boolean; isDraft: boolean; autoFocus?: boolean; onDraftDone?: () => void }) {
+  const last = useRef(JSON.stringify(obj.doc));
+  const draftRef = useRef(isDraft);
+  draftRef.current = isDraft;
+  const editableRef = useRef(editable);
+  editableRef.current = editable;
+
+  const editor = useEditor({
+    extensions: textExtensions,
+    content: obj.doc,
+    editable,
+    onUpdate: ({ editor }) => {
+      const doc = editor.getJSON() as TextObject['doc'];
+      last.current = JSON.stringify(doc);
+      if (draftRef.current) {
+        if (editor.isEmpty) return;
+        addObject({ ...obj, doc });
+        onDraftDone?.();
+      } else {
+        patchObject(obj.id, { doc }, `text:${obj.id}`);
+      }
+    },
+    onFocus: ({ editor }) => {
+      setActiveEditor(editor, obj.id);
+      set({ editingTextId: obj.id, selection: [obj.id] });
+    },
+    onBlur: ({ editor }) => {
+      if (draftRef.current) onDraftDone?.();
+      set((s) => (s.editingTextId === obj.id ? { editingTextId: null } : {}));
+      // keep toolbar target while interacting with the toolbar
+      setTimeout(() => {
+        const ae = document.activeElement;
+        if (!ae?.closest('.toolbar') && !ae?.closest('.ctx-menu')) clearActiveEditor(editor);
+      }, 0);
+    },
+    editorProps: {
+      attributes: { class: 'tt', spellcheck: 'false' },
+      handleDOMEvents: {
+        click: (_view, ev) => handleLinkClick(ev, editableRef.current),
+      },
+    },
+  });
+
+  useEffect(() => {
+    editor?.setEditable(editable);
+  }, [editor, editable]);
+
+  // external change (undo/redo, reload): replace content without emitting an update
+  useEffect(() => {
+    const s = JSON.stringify(obj.doc);
+    if (editor && s !== last.current) {
+      last.current = s;
+      editor.commands.setContent(obj.doc, { emitUpdate: false });
+    }
+  }, [editor, obj.doc]);
+
+  useEffect(() => {
+    if (autoFocus && editor) requestAnimationFrame(() => editor.commands.focus('end'));
+  }, [autoFocus, editor]);
+
+  useEffect(() => () => editor && clearActiveEditor(editor), [editor]);
+
+  return <EditorContent editor={editor} className="text-content" />;
+}
