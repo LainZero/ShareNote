@@ -1,0 +1,33 @@
+# main への PR は、このリポジトリの release/vX.Y.Z ブランチからのものだけを許可する。
+# main のルールセットで必須チェックに指定しているため、ジョブ名（release-branch-only）を
+# 変えるときは、ルールセットの設定も合わせて変えること。
+name: main への PR の確認
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  release-branch-only:
+    name: release-branch-only
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 元ブランチが release/vX.Y.Z であることを確認
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "::error::フォークから main への PR はマージできません。develop への PR にしてください。"
+            exit 1
+          fi
+          if ! [[ "$HEAD_REF" =~ ^release/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::main へは release/vX.Y.Z ブランチからのみマージできます（この PR の元ブランチ: $HEAD_REF）。"
+            exit 1
+          fi
+          echo "OK: $HEAD_REF"
