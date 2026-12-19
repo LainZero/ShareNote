@@ -85,7 +85,7 @@ ID はすべて UUID v4。ファイル名は ID ベースなので、名前の�
 | `theme` | `"system"`（Windows の設定に連動）/ `"light"` / `"dark"` |
 | `minimizeToTray` | `true` / `false`（最小化時にタスクトレイへ収納） |
 
-- 置き場所：インストール版はインストール先フォルダー（既定は `%LOCALAPPDATA%\Programs\ShareNote`）、ポータブル版は `ShareNote 0.1.0.exe` を置いたフォルダー。開発時（`npm start`）は `%APPDATA%\ShareNote`。
+- 置き場所：インストール版はインストール先フォルダー（既定は `%LOCALAPPDATA%\Programs\ShareNote`）、ポータブル版は `ShareNote 1.0.0.exe` を置いたフォルダー。開発時（`npm start`）は `%APPDATA%\ShareNote`。
 - 初回起動時に既定値で作成します。不正な値は既定値として扱います。JSON として壊れている場合は既定値で起動し、次に設定を変えるまでファイルは書き換えません。
 - exe のフォルダーに書き込めない場合（Program Files にインストールした場合など）は、`%APPDATA%\ShareNote\settings.json` に保存します。実際に使っているファイルは「ShareNote について」に表示されます。
 - 旧版の `%APPDATA%\ShareNote\settings.json`（ノートブック一覧などと一緒に保存していた形式）は、初回起動時に `workspace.json` とこのファイルに分けて移行し、元のファイルは `settings.json.migrated` に名前を変えます。
