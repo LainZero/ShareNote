@@ -37,7 +37,7 @@
   --ink-default: #1e1e1e;
   --hl-blend: multiply;
   --hl-opacity: 0.45;
-  --font: 'Yu Gothic UI', 'Meiryo UI', 'Segoe UI', sans-serif;
+  --font: 'Meiryo UI', 'Meiryo', 'Segoe UI', sans-serif;
 }
 
 /* dark theme: follows the OS (or the theme chosen in the app, applied via Electron nativeTheme) */

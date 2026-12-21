@@ -60,7 +60,7 @@ export async function pageToHtml(page: Page, readAsset: (id: string) => Promise<
   }
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>${escapeHtml(page.title)}</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
-<style>body{font-family:'Yu Gothic UI','Meiryo',sans-serif;margin:0}h1{margin:16px 40px;font-weight:400}
+<style>body{font-family:'Meiryo UI','Meiryo',sans-serif;margin:0}h1{margin:16px 40px;font-weight:400}
 .canvas{position:relative;width:${maxX}px;height:${maxY}px}.obj{position:absolute}.text{white-space:pre-wrap;tab-size:4}.text p{margin:0 0 4px}
 table.obj{border-collapse:collapse}td{border:1px solid #999;padding:4px 6px;vertical-align:top}
 .att{border:1px solid #ccc;border-radius:4px;padding:6px 10px;background:#f7f7f7}ul.tasks{list-style:none;padding-left:4px}</style></head>

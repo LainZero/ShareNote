@@ -58,7 +58,7 @@ ID はすべて UUID v4。ファイル名は ID ベースなので、名前の�
 
 | type | 追加プロパティ |
 |---|---|
-| `text` | `doc`: ProseMirror (TipTap) JSON。段落・見出し・箇条書き・番号付きリスト・チェックリスト（taskList/taskItem）・リンク（ページリンクは `sharenote://page/<nb>/<section>/<page>`）・書式マーク（bold/italic/underline/strike/textStyle{color,fontFamily,fontSize}） |
+| `text` | `doc`: ProseMirror (TipTap) JSON。段落・見出し・箇条書き・番号付きリスト・チェックリスト（taskList/taskItem）・リンク（ページリンクは `sharenote://page/<nb>/<section>/<page>`）・書式マーク（bold/italic/underline/strike/textStyle{color,fontFamily,fontSize}）。`fontFamily` に游フォント（Yu Gothic / Yu Mincho / 游ゴシック / 游明朝）は使わない。古いページにあれば読み込み時に `'Meiryo'` へ置き換え、次にそのページを保存したときにファイルにも反映する |
 | `table` | `colWidths: number[]`, `rows: string[][]` |
 | `image` | `assetId`（assets 内のファイル名）, `alt` |
 | `attachment` | `assetId`, `fileName`, `size` |

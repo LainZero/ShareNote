@@ -1,5 +1,6 @@
 // Helpers to turn stored ProseMirror JSON into plain text (search) and HTML (export).
 import type { CanvasObject, PMNode } from './types';
+import { sanitizeFontFamily } from './fonts';
 
 const BLOCKS = new Set(['paragraph', 'heading', 'listItem', 'taskItem', 'blockquote', 'codeBlock']);
 
@@ -60,7 +61,7 @@ function markWrap(html: string, mark: { type: string; attrs?: Record<string, unk
     case 'textStyle': {
       const styles: string[] = [];
       const c = safeCssValue(mark.attrs?.color);
-      const f = safeCssValue(mark.attrs?.fontFamily);
+      const f = safeCssValue(sanitizeFontFamily(mark.attrs?.fontFamily));
       const s = safeCssValue(mark.attrs?.fontSize);
       if (c) styles.push(`color:${c}`);
       if (f) styles.push(`font-family:${f}`);
