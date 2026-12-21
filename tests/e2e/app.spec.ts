@@ -90,6 +90,26 @@ test('full workflow', async () => {
   expect(allPageText(nbRoot)).toContain('最初のメモ ShareNote テスト');
   expect(allPageText(nbRoot)).toContain('"bold"');
 
+  // ---- Tab: inserts a tab character (caret stays in the text box), Shift+Tab removes one,
+  // inside a list (2nd item onwards) Tab still nests the item
+  await win.keyboard.press('Control+B'); // bold off
+  await win.keyboard.press('End');
+  await win.keyboard.press('Enter');
+  await win.keyboard.press('Tab');
+  await win.keyboard.press('Tab');
+  await win.keyboard.press('Shift+Tab');
+  await win.keyboard.type('タブ字下げ');
+  expect(await win.evaluate(() => !!document.activeElement?.closest('.obj-text'))).toBe(true);
+  await win.keyboard.press('Enter');
+  await win.getByRole('button', { name: '箇条書き' }).click();
+  await win.keyboard.type('項目1');
+  await win.keyboard.press('Enter');
+  await win.keyboard.press('Tab');
+  await win.keyboard.type('項目2');
+  await expect(win.locator('.obj-text').first().locator('ul ul li')).toHaveText('項目2');
+  await waitSaved(win);
+  expect(allPageText(nbRoot)).toContain('"text": "\\tタブ字下げ"');
+
   // ---- new text container by clicking empty canvas, with a checklist
   const surface = win.locator('.canvas-surface');
   await surface.click({ position: { x: 80, y: 260 } });
