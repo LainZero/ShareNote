@@ -73,6 +73,10 @@ test('full workflow', async () => {
   const bad = await win.evaluate(() => window.shareNote.pages.get('../../etc', 'x', 'y'));
   expect(bad).toMatchObject({ ok: false, error: { kind: 'invalid' } });
 
+  // ---- window title shows the version
+  const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version as string;
+  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getTitle())).toBe(`ShareNote ${version}`);
+
   // ---- create notebook
   await win.getByRole('button', { name: '新しいノートブック' }).click();
   await win.locator('.modal input.text-input').first().fill('E2Eノート');
