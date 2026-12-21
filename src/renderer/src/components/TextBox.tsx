@@ -7,6 +7,7 @@ import type { TextObject } from '../../../shared/types';
 import { addObject, findPageLocation, openPage, patchObject } from '../actions';
 import { api, call } from '../api';
 import { clearActiveEditor, setActiveEditor } from '../editorRegistry';
+import { isBannedFont, REPLACEMENT_FONT, sanitizeFontFamily } from '../../../shared/fonts';
 import { set, toast } from '../store';
 
 /**
@@ -38,6 +39,33 @@ export const TabKey = Extension.create({
   },
 });
 
+/** Yu fonts are not used: pasted or dropped text that names one gets Meiryo instead. */
+export function replaceBannedFontsInHtml(html: string): string {
+  if (!isBannedFont(html)) return html;
+  const d = new DOMParser().parseFromString(html, 'text/html');
+  d.body.querySelectorAll<HTMLElement>('[style]').forEach((el) => {
+    if (isBannedFont(el.style.fontFamily)) el.style.fontFamily = REPLACEMENT_FONT;
+  });
+  d.body.querySelectorAll('font[face]').forEach((el) => {
+    if (isBannedFont(el.getAttribute('face'))) el.setAttribute('face', 'Meiryo');
+  });
+  return d.body.innerHTML;
+}
+
+/** FontFamily that never stores a Yu font, whichever way the value arrives. */
+const SafeFontFamily = FontFamily.extend({
+  addCommands() {
+    const base = this.parent?.() ?? {};
+    return {
+      ...base,
+      setFontFamily:
+        (fontFamily: string) =>
+        ({ chain }) =>
+          chain().setMark('textStyle', { fontFamily: sanitizeFontFamily(fontFamily) }).run(),
+    };
+  },
+});
+
 export const textExtensions = [
   StarterKit.configure({
     undoRedo: false, // undo/redo is handled per page (covers all object types)
@@ -46,7 +74,7 @@ export const textExtensions = [
   }),
   TextStyle,
   Color,
-  FontFamily,
+  SafeFontFamily,
   FontSize,
   TaskList,
   TaskItem.configure({ nested: true }),
@@ -113,6 +141,7 @@ export function TextBox({ obj, editable, isDraft, autoFocus, onDraftDone }: { ob
     },
     editorProps: {
       attributes: { class: 'tt', spellcheck: 'false' },
+      transformPastedHTML: replaceBannedFontsInHtml,
       handleDOMEvents: {
         click: (_view, ev) => handleLinkClick(ev, editableRef.current),
       },

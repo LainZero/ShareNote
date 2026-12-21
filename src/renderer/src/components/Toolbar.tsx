@@ -6,7 +6,7 @@ import { canEdit, get, openModal, prompt, set, toast, useStore, type Tool } from
 import { insertTable, placeAssets, toggleTag } from './Canvas';
 import { showMenu } from './ContextMenu';
 
-const FONTS = ['Yu Gothic UI', 'Meiryo', 'MS Gothic', 'MS Mincho', 'Yu Mincho', 'Arial', 'Calibri', 'Segoe UI', 'Times New Roman', 'Consolas'];
+const FONTS = ['Meiryo', 'MS Gothic', 'MS Mincho', 'Arial', 'Calibri', 'Segoe UI', 'Times New Roman', 'Consolas'];
 const SIZES = ['9', '10', '11', '12', '14', '16', '18', '20', '24', '28', '32', '40', '48', '64'];
 const PEN_COLORS = ['#1e1e1e', '#e03131', '#1971c2', '#2f9e44', '#f08c00', '#9c36b5'];
 const MARKER_COLORS = ['#ffd400', '#7cf27c', '#69dbff', '#ff8cc8', '#ffa94d'];
@@ -37,6 +37,7 @@ export function Toolbar() {
   const nbId = ps?.nbId;
   const textOn = !!editor && editable;
   const ts = editor?.getAttributes('textStyle') ?? {};
+  const curFont = (ts.fontFamily as string | undefined)?.replace(/['"]/g, '') ?? '';
   const setTool = (t: Tool) => set({ tool: t, selection: [] });
 
   const insert = async (kind: 'image' | 'file') => {
@@ -72,10 +73,16 @@ export function Toolbar() {
           className="tb-select font"
           title="フォント"
           disabled={!textOn}
-          value={(ts.fontFamily as string | undefined)?.replace(/['"]/g, '') ?? ''}
+          value={curFont}
           onChange={(e) => fmt(editor, (ed) => (e.target.value ? ed.chain().focus().setFontFamily(`'${e.target.value}'`).run() : ed.chain().focus().unsetFontFamily().run()))}
         >
           <option value="">既定のフォント</option>
+          {/* a font that is no longer in the list (e.g. pasted from another app) still shows its name */}
+          {curFont && !FONTS.includes(curFont) && (
+            <option value={curFont} style={{ fontFamily: curFont }}>
+              {curFont}
+            </option>
+          )}
           {FONTS.map((f) => (
             <option key={f} value={f} style={{ fontFamily: f }}>
               {f}

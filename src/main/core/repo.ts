@@ -10,6 +10,7 @@ import * as path from 'node:path';
 import type { NotebookManifest, Page, PageNode, SectionManifest } from '../../shared/types';
 import type { Fsx } from './fsx';
 import { AppError, classify } from './errors';
+import { replaceBannedFontsInPage } from '../../shared/fonts';
 import { atomicWrite, readJsonWithFallback, sha256, toJson } from './atomic';
 
 export const NOTEBOOK_FILE = 'notebook.json';
@@ -87,7 +88,8 @@ export class NotebookRepo {
   async readPage(sid: string, pid: string): Promise<Page | null> {
     try {
       const { value } = await readJsonWithFallback<Page>(this.fs, this.pageFile(sid, pid));
-      return value;
+      // Yu fonts are not used: older pages open with Meiryo instead (written to disk on the page's next save)
+      return value && Array.isArray(value.objects) ? replaceBannedFontsInPage(value) : value;
     } catch (e) {
       const ae = classify(e, this.pageFile(sid, pid));
       if (ae.kind === 'notFound') return null;
