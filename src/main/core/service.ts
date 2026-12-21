@@ -29,6 +29,7 @@ import { Journal, type JournalEntry } from './journal';
 import { LockManager, type Identity, HEARTBEAT_MS } from './lock';
 import { NOTEBOOK_EXT, NOTEBOOK_FILE, NotebookRepo, allPageIds, collectIds, detachNode, findNode, insertNode, mkdirInside, pageHash } from './repo';
 import { WorkspaceStore } from './settings';
+import { replaceBannedFontsInPage } from '../../shared/fonts';
 
 export interface ServiceEvents {
   notebookState: (info: NotebookInfo) => void;
@@ -633,7 +634,7 @@ export class NotebookService {
     const j = await this.journal.get(id, pid);
     if (j) {
       // unsaved local edits take precedence; rev = the revision they are based on
-      return { page: { ...j.page, rev: j.baseRev }, fromJournal: true };
+      return { page: replaceBannedFontsInPage({ ...j.page, rev: j.baseRev }), fromJournal: true };
     }
     const p = await this.guarded(nb, () => nb.repo.readPage(sid, pid));
     if (!p) throw new AppError('notFound', 'ページが見つかりません（他のユーザーが削除した可能性があります）', 'ENOENT', nb.repo.pageFile(sid, pid));

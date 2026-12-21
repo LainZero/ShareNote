@@ -94,6 +94,34 @@ test('full workflow', async () => {
   expect(allPageText(nbRoot)).toContain('最初のメモ ShareNote テスト');
   expect(allPageText(nbRoot)).toContain('"bold"');
 
+  // ---- no Yu Gothic / Yu Mincho: not in the font list, not the default font, and text pasted
+  // with a Yu font gets Meiryo instead
+  const fontBox = win.locator('select.tb-select.font');
+  const fontNames = await fontBox.locator('option').allTextContents();
+  expect(fontNames.some((f) => /^Yu /.test(f))).toBe(false);
+  expect(await win.locator('.obj-text .tt').first().evaluate((el) => getComputedStyle(el).fontFamily)).not.toMatch(/Yu /);
+  await win.keyboard.press('Control+B'); // bold off
+  await win.keyboard.press('End');
+  await win.keyboard.press('Enter');
+  await win.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.setData('text/html', `<p><span style="font-family: 'Yu Gothic UI'">游フォント</span></p>`);
+    dt.setData('text/plain', '游フォント');
+    document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await expect(win.locator('.obj-text .tt', { hasText: '游フォント' })).toBeVisible();
+  await expect(fontBox).toHaveValue('Meiryo');
+  await expect(win.locator('.obj-text .tt span', { hasText: '游フォント' })).toHaveCSS('font-family', 'Meiryo');
+  await win.keyboard.press('Enter');
+  await win.keyboard.type('メイリオ');
+  await win.keyboard.press('Shift+Home');
+  await fontBox.selectOption('');
+  await win.keyboard.press('End');
+  await expect(fontBox).toHaveValue('');
+  await waitSaved(win);
+  expect(allPageText(nbRoot)).toContain('游フォント');
+  expect(allPageText(nbRoot)).not.toMatch(/Yu (Gothic|Mincho)/);
+
   // ---- Tab: inserts a tab character (caret stays in the text box), Shift+Tab removes one,
   // inside a list (2nd item onwards) Tab still nests the item
   await win.keyboard.press('Control+B'); // bold off
