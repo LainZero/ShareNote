@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { EditorContent, useEditor } from '@tiptap/react';
+import { EditorContent, Extension, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { TextStyle, Color, FontFamily, FontSize } from '@tiptap/extension-text-style';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
@@ -8,6 +8,35 @@ import { addObject, findPageLocation, openPage, patchObject } from '../actions';
 import { api, call } from '../api';
 import { clearActiveEditor, setActiveEditor } from '../editorRegistry';
 import { set, toast } from '../store';
+
+/**
+ * Tab / Shift+Tab in a text box. List items keep their own handling (nest / un-nest), which runs
+ * first because this extension has a lower priority; when that does not apply (plain paragraph,
+ * first list item) Tab inserts a tab character and Shift+Tab removes one right before the cursor.
+ * Both keys are always consumed while editing so the caret never jumps out of the text box.
+ */
+export const TabKey = Extension.create({
+  name: 'tabKey',
+  priority: 10,
+  addKeyboardShortcuts() {
+    return {
+      Tab: ({ editor }) => {
+        if (!editor.isEditable) return false;
+        // insertText (not insertContent): a string would be parsed as HTML and the tab collapsed
+        editor.commands.command(({ tr }) => (tr.insertText('\t'), true));
+        return true;
+      },
+      'Shift-Tab': ({ editor }) => {
+        if (!editor.isEditable) return false;
+        const { empty, from, $from } = editor.state.selection;
+        if (empty && $from.parentOffset > 0 && editor.state.doc.textBetween(from - 1, from) === '\t') {
+          editor.commands.deleteRange({ from: from - 1, to: from });
+        }
+        return true;
+      },
+    };
+  },
+});
 
 export const textExtensions = [
   StarterKit.configure({
@@ -21,6 +50,7 @@ export const textExtensions = [
   FontSize,
   TaskList,
   TaskItem.configure({ nested: true }),
+  TabKey,
 ];
 
 /** Handle clicks on links: internal page links navigate, external links open via main (with confirmation). */

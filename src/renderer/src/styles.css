@@ -704,6 +704,7 @@ body.resizing {
   font-size: 14px;
   line-height: 1.5;
   word-break: break-word;
+  tab-size: 4;
 }
 .tt p {
   margin: 0;

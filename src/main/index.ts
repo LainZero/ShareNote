@@ -241,7 +241,7 @@ function createWindow() {
     height: 900,
     minWidth: 900,
     minHeight: 600,
-    title: 'ShareNote',
+    title: `ShareNote ${app.getVersion()}`,
     backgroundColor: windowBg(),
     icon: nativeImage.createFromPath(path.join(__dirname, 'icon.png')),
     show: false,
@@ -259,6 +259,8 @@ function createWindow() {
     },
   });
   mainWindow.once('ready-to-show', () => mainWindow?.show());
+  // keep "ShareNote <version>": the page's <title> would otherwise replace it when it loads
+  mainWindow.on('page-title-updated', (e) => e.preventDefault());
   const wc = mainWindow.webContents;
   wc.on('will-navigate', (e, url) => {
     if (!isAllowedSender(url)) e.preventDefault();
