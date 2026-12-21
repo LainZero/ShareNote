@@ -1,7 +1,7 @@
 {
   "name": "sharenote",
   "productName": "ShareNote",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Local / network-drive digital notebook (no cloud)",
   "private": true,
   "main": "out/main/index.js",
